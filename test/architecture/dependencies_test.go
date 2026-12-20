@@ -74,7 +74,7 @@ func loadPackages(t *testing.T, modDir string) map[string]*packages.Package {
 
 	cfg := &packages.Config{
 		Dir:  modDir,
-		Mode: packages.NeedName | packages.NeedImports | packages.NeedDeps,
+		Mode: packages.NeedName | packages.NeedFiles | packages.NeedImports | packages.NeedDeps,
 	}
 	pkgs, err := packages.Load(cfg, "./internal/...", "./gen/...")
 	if err != nil {
@@ -120,14 +120,19 @@ func isInternal(dep, modPath string) bool {
 
 func isAllowed(dep string, allowedPrefixes []string) bool {
 	for _, prefix := range allowedPrefixes {
-		if strings.HasSuffix(prefix, "/") {
-			root := strings.TrimSuffix(prefix, "/")
-			if dep == root || strings.HasPrefix(dep, prefix) {
-				return true
-			}
-		} else if dep == prefix {
+		if matchesPrefix(dep, prefix) {
 			return true
 		}
 	}
 	return false
+}
+
+// matchesPrefix reports whether pkg is covered by prefix. A trailing "/" makes
+// prefix a root that matches the package itself and everything under it;
+// otherwise prefix must equal pkg exactly.
+func matchesPrefix(pkg, prefix string) bool {
+	if root, ok := strings.CutSuffix(prefix, "/"); ok {
+		return pkg == root || strings.HasPrefix(pkg, prefix)
+	}
+	return pkg == prefix
 }
